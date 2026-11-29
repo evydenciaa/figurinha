@@ -31,3 +31,6 @@ Veja [auditoria de performance](docs/AUDITORIA-V3.md). Conversão registra tempo
 
 ## Primeira instalação (Antigravity)
 Siga [docs/PRIMEIRA-EXECUCAO.md](docs/PRIMEIRA-EXECUCAO.md) e a skill `/figurinha-primeira-execucao`. Execute `npm run verify`, `npm run bench -- 3`, `npm run launch`. O smoke usa uma biblioteca temporária e testa HTTP, conversão e persistência sem conta WhatsApp. No Windows, start.cmd abre o navegador e mantém o servidor nesta janela.
+
+## Google Flow · Fundo transparente
+Modo Chroma key disponível no editor. Para noelsticker.mp4, use cor #12c424, tolerância 0.16, suavidade 0.06, Preservar e ajuste integral. Consulte docs/NOEL-CHROMA.md. O WebP final aparece sobre quadriculado; MP4 é apenas conferência audiovisual.

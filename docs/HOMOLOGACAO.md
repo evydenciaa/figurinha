@@ -41,3 +41,6 @@ Observação de gargalo: em `720p-10s`, ~88% do tempo ocorre em `visualMs` devid
 - ID redigido da mensagem: `…B022BF`
 - Retorno do operador: *"chegou o sticker com áudio no número de destino"*
 - Pendências para homologação 100% fechada: confirmar explicitamente reprodução do som ao toque em **Android e iPhone**, sincronia, **favoritos** e **encaminhamento preservando áudio**.
+
+## Papai Noel real — atualização
+Veja docs/NOEL-CHROMA.md. Teste de conversão independente executado com mídia real; CI desta alteração e reprodução física do Papai Noel ainda precisam de confirmação. Não confundir primeiro envio sintético com homologação deste arquivo.

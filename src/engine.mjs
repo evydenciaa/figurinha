@@ -4,6 +4,7 @@ import {mkdir,stat,readFile,writeFile,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
+import {inspectAnimatedWebp} from './webp-info.mjs';
 const exec=promisify(execFile);
 // Exclude playlists, concat and other indirect input formats (local file references).
 const INPUT_FORMATS='mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpeg,mpegts,gif,png_pipe,jpeg_pipe,webp_pipe,bmp_pipe,tiff_pipe,image2,mp3,wav,ogg,flac,aac';
@@ -15,7 +16,9 @@ export const run=(bin,args)=>exec(bin,args,{timeout:90000,maxBuffer:2*1024*1024,
 const ff=(args)=>run(process.env.FFMPEG||'ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-y','-filter_threads','1',...args]);
 export async function probe(path){const {stdout}=await run(process.env.FFPROBE||'ffprobe',['-v','error',...inputGuard,'-show_streams','-show_format','-of','json',path]);return JSON.parse(stdout);}
 export function settings(raw={}){
- const s={start:Number(raw.start??0),duration:Number(raw.duration??5),fps:Number(raw.fps??15),fit:raw.fit??'contain',name:String(raw.name??'Figurinha').trim().slice(0,80),audioMode:raw.audioMode??'original',volume:Number(raw.volume??100)};
+ const s={start:Number(raw.start??0),duration:Number(raw.duration??5),fps:Number(raw.fps??15),fit:raw.fit??'contain',name:String(raw.name??'Figurinha').trim().slice(0,80),audioMode:raw.audioMode??'original',volume:Number(raw.volume??100),chroma:raw.chroma==='1'||raw.chroma===true,chromaColor:String(raw.chromaColor??'#12c424'),chromaTolerance:Number(raw.chromaTolerance??0.16),chromaBlend:Number(raw.chromaBlend??0.06),fitWhole:raw.fitWhole==='1'||raw.fitWhole===true};
+ if(!/^#[0-9a-fA-F]{6}$/.test(s.chromaColor)||!Number.isFinite(s.chromaTolerance)||s.chromaTolerance<0.01||s.chromaTolerance>0.5||!Number.isFinite(s.chromaBlend)||s.chromaBlend<0||s.chromaBlend>0.3)throw Error('Configuração de chroma key inválida.');
+ if(s.fitWhole&&(s.start!==0||s.audioMode!=='original'))throw Error('Ajustar vídeo inteiro requer início zero e áudio original.');
  if(!Number.isFinite(s.start)||s.start<0||s.start>3600||!Number.isFinite(s.duration)||s.duration<1||s.duration>10||![10,12,15,20,24].includes(s.fps)||!['contain','cover'].includes(s.fit)||!['original','external','none'].includes(s.audioMode)||!Number.isFinite(s.volume)||s.volume<0||s.volume>200)throw Error('Configuração inválida.');
  return s;
 }
@@ -41,9 +44,16 @@ export async function createProject(root,visual,audio,raw,opts={}){
   const still=['image2','png_pipe','jpeg_pipe','webp_pipe','bmp_pipe','tiff_pipe'].includes(p.format.format_name)&&!Number.isFinite(Number(p.format.duration));
   if(still&&s.start!==0)throw Error('Imagem estática: início deve ser zero.');
   const inputDuration=Number(p.format.duration);if(!still&&Number.isFinite(inputDuration)&&s.start>=inputDuration)throw Error('Início fora do vídeo.');
-  const d=!still&&Number.isFinite(inputDuration)?Math.min(s.duration,inputDuration-s.start):s.duration;
+  const videoDuration=Number(v.duration??p.format.duration);
+  if(s.fitWhole&&(still||!Number.isFinite(videoDuration)||videoDuration<=0||videoDuration>12.375))throw Error('Ajuste integral disponível para vídeos de até 12,375 s. Selecione um trecho manualmente.');
+  const d=s.fitWhole?Math.min(9.9,videoDuration):!still&&Number.isFinite(inputDuration)?Math.min(s.duration,inputDuration-s.start):s.duration;
+  const speed=s.fitWhole?videoDuration/d:1;
+  const speedVideo=speed>1?'setpts=PTS/'+speed.toFixed(8)+',':'';
+  const speedAudio=speed>1?',atempo='+speed.toFixed(8):'';
+  const keyColor='0x'+s.chromaColor.slice(1);
+  const frameChain=(size,fps)=>speedVideo+padStill+'fps='+fps+','+(s.chroma?`scale=${size}:${size}:force_original_aspect_ratio=${s.fit==='cover'?'increase':'decrease'},format=rgba,colorkey=${keyColor}:${s.chromaTolerance}:${s.chromaBlend},despill=type=green:mix=0.5,`+(s.fit==='cover'?`crop=${size}:${size}`:`pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=black@0`)+(size===512?'':',scale=512:512:flags=bilinear')+',format=yuva420p':visualFilter(size,s.fit)+(size===512?'':',scale=512:512'));
   if(d<0.2)throw Error('Trecho muito curto.');
-  const vin=[...inputGuard,...(still?[]:['-ss',String(s.start)]),'-i',source];
+  const vin=[...inputGuard,...(s.chroma?['-threads','2']:[]),...(still?[]:['-ss',String(s.start)]),'-i',source];
   const videoMap='0:'+v.index;
   const padStill=still?'tpad=stop_mode=clone:stop_duration='+d+',':'';
   const audioSrc=s.audioMode==='external'?external:source;
@@ -55,18 +65,18 @@ export async function createProject(root,visual,audio,raw,opts={}){
    if(s.audioMode==='external'&&!audio)throw Error('Selecione um áudio externo.');
    const ap=s.audioMode==='original'?p:await probe(audioSrc);
    if(!ap.streams.some(x=>x.codec_type==='audio'))throw Error('Mídia sem áudio. Escolha áudio externo ou modo sem som.');
-   await ff([...inputGuard,'-ss',String(s.audioMode==='external'?0:s.start),'-i',audioSrc,'-map','0:a:0','-vn','-sn','-dn','-map_metadata','-1','-af',volPrefix+'aresample=48000:async=1:first_pts=0,apad','-t',String(d),'-ac','1','-ar','48000','-c:a','libopus','-b:a','48k','-f','ogg',ogg]);
+   await ff([...inputGuard,'-ss',String(s.audioMode==='external'?0:s.start),'-i',audioSrc,'-map','0:a:0','-vn','-sn','-dn','-map_metadata','-1','-af',volPrefix+'aresample=48000:async=1:first_pts=0'+speedAudio+',apad','-t',String(d),'-ac','1','-ar','48000','-c:a','libopus','-b:a','48k','-f','ogg',ogg]);
   };
   let selected=null,attempts=0;
   const encodeVisual=async()=>{
-   const ladder=[[s.fps,65,512],[Math.min(s.fps,12),50,512],[Math.min(s.fps,10),40,384],[Math.min(s.fps,8),30,320],[Math.min(s.fps,6),20,256],[Math.min(s.fps,5),15,192]];
+   const ladder=s.chroma?(d>7?[[Math.min(s.fps,10),25,256],[Math.min(s.fps,8),20,192],[6,15,160],[5,10,128]]:[[Math.min(s.fps,12),45,384],[Math.min(s.fps,10),30,256],[8,20,192],[6,15,160],[5,10,128]]):[[s.fps,65,512],[Math.min(s.fps,12),50,512],[Math.min(s.fps,10),40,384],[Math.min(s.fps,8),30,320],[Math.min(s.fps,6),20,256],[Math.min(s.fps,5),15,192]];
    for(const [fps,q,size] of ladder){attempts++;
     emit({phase:'visual',percent:Math.min(72,25+attempts*8),label:`Compressão inteligente WebP (tentativa ${attempts} · ${fps} fps)…`,attempt:attempts});
-    const baseChain=padStill+'fps='+fps+','+visualFilter(size,s.fit)+(size===512?'':',scale=512:512');
+    const baseChain=frameChain(size,fps);
     if(overlayBuf){
-     await ff([...vin,...inputGuard,'-i',overlayPath,'-filter_complex',`[${videoMap}]${baseChain}[base];[1:v]scale=512:512,format=rgba[ov];[base][ov]overlay=0:0:format=auto[out]`,'-map','[out]','-an','-t',String(d),'-c:v','libwebp_anim','-quality',String(q),'-compression_level','4','-loop','0','-f','webp',webp]);
+     await ff([...vin,...inputGuard,'-i',overlayPath,'-filter_complex',`[${videoMap}]${baseChain}[base];[1:v]scale=512:512,format=rgba[ov];[base][ov]overlay=0:0:format=auto[out]`,'-map','[out]','-an','-t',String(d),'-c:v','libwebp_anim','-quality',String(q),'-compression_level',s.chroma?'3':'4','-loop','0','-f','webp',webp]);
     }else{
-     await ff([...vin,'-map',videoMap,'-an','-t',String(d),'-vf',baseChain,'-c:v','libwebp_anim','-quality',String(q),'-compression_level','4','-loop','0','-f','webp',webp]);
+     await ff([...vin,'-map',videoMap,'-an','-t',String(d),'-vf',baseChain,'-c:v','libwebp_anim','-quality',String(q),'-compression_level',s.chroma?'3':'4','-loop','0','-f','webp',webp]);
     }
     if((await stat(webp)).size<=(hasAudio?MAX_WEBP-2048:MAX_WEBP)){selected={fps,quality:q,workSize:size};break;}
    }
@@ -80,17 +90,19 @@ export async function createProject(root,visual,audio,raw,opts={}){
   if(overlayBuf){
    const inputs=[...vin,...inputGuard,'-i',overlayPath,...(hasAudio?['-i',ogg]:[])];
    const audioArgs=hasAudio?['-map','2:a:0','-c:a','aac','-b:a','96k']:['-an'];
-   await timed('previewMs',()=>ff([...inputs,'-filter_complex',`[${videoMap}]${padStill}fps=15,${visualFilter(512,s.fit)}[base];[1:v]scale=512:512,format=rgba[ov];[base][ov]overlay=0:0:format=auto,format=yuv420p[out]`,'-map','[out]',...audioArgs,'-t',String(d),'-c:v','libx264','-threads','2','-preset','veryfast','-movflags','+faststart',preview]));
+   await timed('previewMs',()=>ff([...inputs,'-filter_complex',`[${videoMap}]${frameChain(512,15)}[base];[1:v]scale=512:512,format=rgba[ov];[base][ov]overlay=0:0:format=auto,format=yuv420p[out]`,'-map','[out]',...audioArgs,'-t',String(d),'-c:v','libx264','-threads','2','-preset','veryfast','-movflags','+faststart',preview]));
   }else{
    const af=hasAudio?['-i',ogg,'-map',videoMap,'-map','1:a:0','-c:a','aac','-b:a','96k']:['-map',videoMap,'-an'];
-   await timed('previewMs',()=>ff([...vin,...af,'-t',String(d),'-vf',padStill+'fps=15,'+visualFilter(512,s.fit)+',format=yuv420p','-c:v','libx264','-threads','2','-preset','veryfast','-movflags','+faststart',preview]));
+   await timed('previewMs',()=>ff([...vin,...af,'-t',String(d),'-vf',frameChain(512,15)+',format=yuv420p','-c:v','libx264','-threads','2','-preset','veryfast','-movflags','+faststart',preview]));
   }
 
   emit({phase:'verify',percent:94,label:'Validando integridade Opus 48 kHz e SHA-256…',attempt:attempts});
   const wb=await readFile(webp),ab=hasAudio?await readFile(ogg):null;
   if(ab){const ap=await probe(ogg);if(ap.format.format_name!=='ogg'||Math.abs(Number(ap.streams[0]?.start_time??Infinity))>0.02||ap.streams.length!==1||ap.streams[0].codec_name!=='opus'||Number(ap.streams[0].sample_rate)!==48000||ap.streams[0].channels!==1)throw Error('Áudio final não é Opus mono 48 kHz.');const actual=Number(ap.format.duration);if(!Number.isFinite(actual)||Math.abs(actual-d)>0.15)throw Error('Duração do áudio incompatível com o trecho.');}
+  const webpInfo=inspectAnimatedWebp(wb);
+  if(s.chroma&&(!webpInfo.hasAlpha||!webpInfo.frames||Math.abs(webpInfo.durationMs/1000-d)>0.25))throw Error('WebP transparente inválido ou duração divergente.');
   if(ab&&ab.length>256000)throw Error('Áudio excede limite local.');
-  const manifest={id,name:s.name||'Figurinha',favorite:false,createdAt:new Date().toISOString(),settings:s,duration:d,compression:{...selected,attempts},timings:{...timings,totalMs:Math.round(performance.now()-began)},width:512,height:512,webpBytes:wb.length,audioBytes:ab?.length??0,webpSha256:hash(wb),audioSha256:ab?hash(ab):null,hasAudio,hasOverlay:Boolean(overlayBuf),status:'media-ready',nativeDelivery:'not-tested'};
+  const manifest={id,name:s.name||'Figurinha',favorite:false,createdAt:new Date().toISOString(),settings:s,duration:d,compression:{...selected,attempts},timings:{...timings,totalMs:Math.round(performance.now()-began)},width:512,height:512,webpBytes:wb.length,audioBytes:ab?.length??0,webpSha256:hash(wb),audioSha256:ab?hash(ab):null,hasAudio,hasOverlay:Boolean(overlayBuf),hasAlpha:webpInfo.hasAlpha,animationFrames:webpInfo.frames,animationDurationMs:webpInfo.durationMs,speed,status:'media-ready',nativeDelivery:'not-tested'};
   await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest,null,2));
   await rm(source,{force:true});await rm(external,{force:true});await rm(overlayPath,{force:true});
   emit({phase:'done',percent:100,label:'Conversão concluída.',attempt:attempts});

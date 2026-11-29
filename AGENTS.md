@@ -21,3 +21,6 @@ Use `npm run bench -- 3` para medir o motor em fixtures sintéticas. Preserve up
 
 ## Primeira instalação
 Use /figurinha-primeira-execucao e docs/PRIMEIRA-EXECUCAO.md. Rode npm run verify antes de alterações maiores. Use npm run launch para abrir editor Windows e npm run smoke para fluxo HTTP isolado. Não matar serviço de terceiros nem reinstalar dependências válidas. Priorize o primeiro envio sonoro autorizado, não reescreva UI antes de verificar transporte.
+
+## Chroma / Noel
+Leia docs/NOEL-CHROMA.md. Preserve toda a fala com fitWhole (original, início zero), use cor calibrada e não corte gestos. Verifique pixels alfa de todos os quadros, hash ANMF antes/depois EXIF, duração e som. Não versionar mídia do usuário. Teste individual autorizado somente.

@@ -346,7 +346,10 @@ function show(m){
   links(m,true),
  );
  tech.append(techBody);
- $('preview').replaceChildren(video,info,actions,links(m,false),tech);
+ const visual=el('img');visual.src=url(m,'sticker.webp');visual.alt='Figurinha WebP final';visual.className='alpha-preview';
+ const actual=el('p',m.hasAlpha?'WebP final · canal alfa presente; confira as bordas.':'WebP final · sem canal alfa sinalizado.');
+ const audioLabel=el('p','Prévia MP4 com áudio (fundo não transparente).');
+ $('preview').replaceChildren(visual,actual,audioLabel,video,info,actions,links(m,false),tech);
 }
 
 function selectForWhatsApp(id){
@@ -495,6 +498,7 @@ $('form').onsubmit=async e=>{
   const settings=Object.fromEntries(new FormData(e.target));
   settings.start=$('startNum').value;
   settings.duration=$('durNum').value;
+  if(settings.fitWhole==='1'){settings.start='0';settings.duration='9.9';}
   const overlayBlob=await renderOverlayPngBlob();
   const m=await api('/api/projects',{
    method:'POST',

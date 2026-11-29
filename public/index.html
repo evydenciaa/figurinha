@@ -91,6 +91,15 @@
           </label>
           <audio id="extAudioPreview" hidden></audio>
 
+          <details class="advanced" open>
+            <summary>Google Flow · Fundo transparente</summary>
+            <div class="advanced-body">
+              <label class="check"><input type="checkbox" name="chroma" value="1"><span>Remover fundo (chroma key)</span></label>
+              <div class="fields"><label>Cor do fundo<input type="color" name="chromaColor" value="#12c424"></label><label>Tolerância<input type="number" name="chromaTolerance" value="0.16" min="0.01" max="0.5" step="0.01"></label><label>Suavidade<input type="number" name="chromaBlend" value="0.06" min="0" max="0.3" step="0.01"></label></div>
+              <label class="check"><input type="checkbox" name="fitWhole" value="1"><span>Preservar vídeo inteiro até 12,375 s: ajustar velocidade para no máximo 9,9 s, sem cortar a fala (áudio original, início zero).</span></label>
+              <p class="note">Cor inicial calibrada no vídeo do Papai Noel. Use Preservar para não cortar gestos; confira a transparência no WebP final. MP4 de conferência não tem canal alfa.</p>
+            </div>
+          </details>
           <div class="caption-box">
             <label>Texto personalizado na figurinha (opcional)
               <input id="captionText" type="text" maxlength="60" placeholder="Ex.: BOM DIA! 🔥">

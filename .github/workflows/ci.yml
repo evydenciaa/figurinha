@@ -21,3 +21,4 @@ jobs:
       - run: node --check scripts/benchmark.mjs
       - run: npm run smoke
       - run: node --check scripts/launch.mjs
+      - run: node --check src/webp-info.mjs

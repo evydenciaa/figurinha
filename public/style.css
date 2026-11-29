@@ -125,3 +125,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  header{align-items:flex-start;flex-direction:column}
  .panel{padding:16px}
 }
+
+.alpha-preview{display:block;width:min(100%,360px);height:auto;margin:auto;background-color:#fff;background-image:conic-gradient(#d5d5d5 25%,#fff 0 50%,#d5d5d5 0 75%,#fff 0);background-size:24px 24px;border-radius:8px}.advanced input[type=color]{min-height:42px;padding:3px}
