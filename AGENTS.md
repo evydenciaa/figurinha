@@ -1,0 +1,12 @@
+# Agente Evydência Figurinha
+
+Objetivo: editor local Windows para produzir figurinhas com som com operação simples. Comece com npm run doctor e npm test. Não reescreva o núcleo sem necessidade.
+
+- Node 22+, FFmpeg/FFprobe; editor sem dependências npm. Arquivos do usuário apenas em data/, nunca commitá-los.
+- Manter servidor em 127.0.0.1, validar tipos/tamanhos, não executar comandos via shell com entrada do usuário, não aceitar URLs remotas.
+- Preserve separação entre conversão, interface, biblioteca, MCP e transporte experimental.
+- WebP + Ogg não é entrega nativa. Não simule envio nem marque homologado sem reprodução real em iPhone e Android.
+- Nunca conecte número comercial, dispare lote, importe contatos, registre QR/credenciais ou acesse CRM de produção. Envio de teste individual exige destinatário autorizado e ação explícita.
+- Verifique licenças e fixe SHA/lockfile de dependências experimentais; não copie código de licença não comercial.
+- Rode testes com arquivos sintéticos e teste a UI no navegador; documente versões, erros e evidências em docs/HOMOLOGACAO.md. Não declare 100% funcional se algum gate faltar.
+- Referências: docs/UPSTREAM.md. Priorize corrigir falhas reais, não criar arquitetura excessiva.
