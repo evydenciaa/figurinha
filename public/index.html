@@ -176,10 +176,14 @@
     <section class="panel whatsapp" id="whatsappSection">
       <div class="wa-head">
         <div>
-          <h2>4. Envio WhatsApp (Conta Secundária)</h2>
-          <p class="note">Transporte isolado em <code>integrations/whatsapp/</code>. Envio individual único, sem lote e sem reenvio automático. Sessão salva apenas em <code>data/</code> (ignorado pelo Git).</p>
+          <h2>4. Envio WhatsApp</h2>
+          <p class="note">Escolha entre <strong>Evolution Go REST</strong> (instância já conectada, sem QR) ou <strong>Baileys local</strong> (conta secundária isolada em <code>integrations/whatsapp/</code>). Envio individual único, sem lote e sem reenvio automático.</p>
         </div>
         <div class="wa-badges">
+          <div class="seg-toggle" id="waProviderGroup" role="group" aria-label="Provedor de envio WhatsApp">
+            <button type="button" class="seg-btn active" data-provider="evogo">Evolution Go REST</button>
+            <button type="button" class="seg-btn" data-provider="baileys">Baileys local</button>
+          </div>
           <span id="waStatusBadge" class="badge badge-muted">Verificando transporte…</span>
           <span id="waAccount" class="badge badge-muted" hidden></span>
         </div>
@@ -188,8 +192,24 @@
       <p id="waTransport" class="note"></p>
 
       <div class="wa-grid">
-        <div class="wa-card">
-          <h3>Conexão de teste</h3>
+        <div class="wa-card" id="evogoConfigCard">
+          <h3>Conexão Evolution Go (backend)</h3>
+          <p class="note">URL e token são salvos exclusivamente no backend local (<code>data/evogo-config.json</code> ou variáveis de ambiente). O token <strong>nunca</strong> retorna ao navegador.</p>
+          <label>URL da Evolution Go (HTTPS ou localhost)
+            <input id="evogoUrl" type="url" placeholder="https://wa-api.etijucas.com.br" autocomplete="off">
+          </label>
+          <label>Token da instância (somente gravação)
+            <input id="evogoToken" type="password" placeholder="Deixe vazio para manter o token salvo" autocomplete="new-password">
+          </label>
+          <div class="wa-actions">
+            <button type="button" id="evogoSaveBtn">Salvar no backend</button>
+            <button type="button" id="evogoCheckBtn" class="btn-secondary">Verificar capabilities &amp; instância</button>
+          </div>
+          <p id="evogoConnMsg" class="note" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="wa-card" id="baileysConfigCard" hidden>
+          <h3>Conexão de teste (Baileys local)</h3>
           <label class="check">
             <input type="checkbox" id="waConfirmSecondary">
             <span>Confirmo que utilizarei exclusivamente uma <strong>conta secundária autorizada</strong> (nunca WhatsApp comercial).</span>

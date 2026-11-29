@@ -556,14 +556,44 @@ const CONN_LABELS={
  error:'Erro de conexão',
 };
 
+let waProvider='evogo';
+let evogoState={configured:false,baseUrl:'',tokenMasked:null,allowedHosts:[],diag:null,busy:false};
+
 function updateWaControls(){
+ $('evogoConfigCard').hidden=waProvider!=='evogo';
+ $('baileysConfigCard').hidden=waProvider!=='baileys';
+ for(const b of document.querySelectorAll('#waProviderGroup [data-provider]'))b.classList.toggle('active',b.dataset.provider===waProvider);
+
+ const singleOk=$('waConfirmSingle').checked;
+ const phoneDigits=$('waRecipient').value.replace(/\D/g,'');
+ const phoneValid=/^[1-9]\d{9,14}$/.test(phoneDigits);
+ const projectValid=Boolean($('waProject').value);
+ const badge=$('waStatusBadge');
+ const acc=$('waAccount');
+
+ if(waProvider==='evogo'){
+  const cfgOk=Boolean(evogoState.configured);
+  const instConn=Boolean(evogoState.diag?.instanceConnected);
+  badge.textContent=cfgOk?(instConn?'Evolution Go conectada':'Evolution Go configurada'):'Evolution Go não configurada';
+  badge.className='badge '+(instConn?'badge-ok':cfgOk?'badge-warn':'badge-muted');
+  acc.hidden=!evogoState.diag?.instanceName&&!evogoState.tokenMasked;
+  acc.textContent=evogoState.diag?.instanceName
+   ?`Instância: ${evogoState.diag.instanceName} (${evogoState.tokenMasked||'token oculto'})`
+   :(evogoState.tokenMasked?'Token: '+evogoState.tokenMasked:'');
+  $('waTransport').textContent='Motor de transporte: Evolution Go REST (POST /send/sound-sticker · multipart/form-data · sem QR quando conectada)';
+  if(evogoState.baseUrl&&!$('evogoUrl').value)$('evogoUrl').value=evogoState.baseUrl;
+  $('evogoSaveBtn').disabled=evogoState.busy;
+  $('evogoCheckBtn').disabled=!cfgOk||evogoState.busy;
+  $('waDiagnoseBtn').disabled=!cfgOk||evogoState.busy;
+  $('waSendBtn').disabled=!cfgOk||evogoState.busy||!singleOk||!phoneValid||!projectValid;
+  return;
+ }
+
  const st=waState||{available:false,connection:'disconnected',busy:false};
  const conn=st.connection||'disconnected';
- const badge=$('waStatusBadge');
  badge.textContent=CONN_LABELS[conn]||conn;
  badge.className='badge '+(conn==='connected'?'badge-ok':conn==='qr'||conn==='connecting'||conn==='sending'?'badge-warn':conn==='error'||conn==='unavailable'?'badge-err':'badge-muted');
 
- const acc=$('waAccount');
  acc.hidden=!st.accountMasked;
  if(st.accountMasked)acc.textContent='Conta: '+st.accountMasked;
  $('waTransport').textContent=st.transport?`Motor de transporte: ${st.transport}`+(st.hasSavedSession?' · Sessão local salva em data/wa-test-auth':' · Nenhuma sessão salva'):'';
@@ -583,11 +613,6 @@ function updateWaControls(){
  else if(conn==='disconnected')$('waConnMsg').textContent='Desconectado. Marque a confirmação de conta secundária e clique em Conectar.';
 
  const secOk=$('waConfirmSecondary').checked;
- const singleOk=$('waConfirmSingle').checked;
- const phoneDigits=$('waRecipient').value.replace(/\D/g,'');
- const phoneValid=/^[1-9]\d{9,14}$/.test(phoneDigits);
- const projectValid=Boolean($('waProject').value);
-
  $('waConnectBtn').disabled=!st.available||st.busy||conn==='connected'||conn==='connecting'||!secOk;
  $('waDisconnectBtn').disabled=!st.available||st.busy||(conn==='disconnected'&&!st.hasSavedSession);
  $('waResetBtn').disabled=!st.available||st.busy||(conn==='disconnected'&&!st.hasSavedSession);
@@ -675,7 +700,62 @@ $('waResetBtn').onclick=async()=>{
  catch(e){$('waConnMsg').textContent=e.message;updateWaControls();}
 };
 
+for(const b of document.querySelectorAll('#waProviderGroup [data-provider]')){
+ b.onclick=()=>{
+  waProvider=b.dataset.provider;
+  $('waDiagOutput').hidden=true;
+  updateWaControls();
+ };
+}
+
+$('evogoSaveBtn').onclick=async()=>{
+ evogoState.busy=true;updateWaControls();
+ $('evogoConnMsg').textContent='Salvando configuração protegida no backend…';
+ try{
+  const saved=await postJson('/api/evogo/config',{baseUrl:$('evogoUrl').value.trim(),token:$('evogoToken').value.trim()});
+  $('evogoToken').value='';
+  evogoState={...evogoState,...saved,busy:false};
+  $('evogoConnMsg').textContent=`Configuração salva no backend (${saved.baseUrl}, token ${saved.tokenMasked}). Clique em Verificar capabilities.`;
+ }catch(e){
+  evogoState.busy=false;
+  $('evogoConnMsg').textContent='Erro ao salvar: '+e.message;
+ }finally{updateWaControls();}
+};
+
+async function runEvoGoDiagnose(showInDiagBox=true){
+ const box=$('waDiagOutput');
+ if(showInDiagBox){box.hidden=false;box.replaceChildren(el('p','Consultando /send/sound-sticker/capabilities na Evolution Go…'));}
+ evogoState.busy=true;updateWaControls();
+ try{
+  const d=await postJson('/api/evogo/diagnose',{projectId:$('waProject').value||undefined});
+  evogoState.diag=d;
+  evogoState.busy=false;
+  const lim=d.capabilities?.limits||{};
+  $('evogoConnMsg').textContent=`Evolution Go ${d.capabilities?.version||''} · instância "${d.instanceName||'n/d'}" · ${d.instanceConnected?'Conectada (sem QR)':'Desconectada'}.`;
+  if(showInDiagBox){
+   const ul=el('ul');
+   const rows=[
+    [Boolean(d.capabilities?.supported),`Endpoint nativo /send/sound-sticker ativo (${d.capabilities?.version||'n/d'})`],
+    [Boolean(d.instanceConnected),`Instância "${d.instanceName||'n/d'}" conectada (sem necessidade de QR Code)`],
+    [lim.maxWebpBytes===500000&&lim.maxAudioBytes===256000,`Limites operacionais: WebP ${Math.round((lim.maxWebpBytes||0)/1000)} KB · Opus ${Math.round((lim.maxAudioBytes||0)/1000)} KB · HTTP ${Math.round((lim.maxHttpBodyBytes||0)/1048576)} MiB`],
+   ];
+   if(d.project){
+    rows.push([Boolean(d.project.integrityVerified),`Biblioteca verificada (${d.project.projectName}): WebP ${Math.round(d.project.webpBytes/1000)} KB + Opus ${Math.round(d.project.audioBytes/1000)} KB sem recodificação`]);
+   }
+   for(const [ok,txt] of rows){const li=el('li',(ok?'✔ ':'✖ ')+txt);li.className=ok?'diag-ok':'diag-fail';ul.append(li);}
+   box.replaceChildren(el('strong','Diagnóstico Evolution Go concluído (envio ainda não realizado):'),ul);
+  }
+ }catch(e){
+  evogoState.busy=false;
+  $('evogoConnMsg').textContent='Falha no diagnóstico Evolution Go: '+e.message;
+  if(showInDiagBox){const p=el('p','✖ Falha: '+e.message);p.className='wa-err';box.replaceChildren(p);}
+ }finally{updateWaControls();}
+}
+
+$('evogoCheckBtn').onclick=()=>runEvoGoDiagnose(true);
+
 $('waDiagnoseBtn').onclick=async()=>{
+ if(waProvider==='evogo'){await runEvoGoDiagnose(true);return;}
  const box=$('waDiagOutput');box.hidden=false;box.replaceChildren(el('p','Executando preflight e checagem de integridade…'));
  try{
   const d=await postJson('/api/whatsapp/diagnose',{projectId:$('waProject').value});
@@ -700,22 +780,35 @@ $('waSendBtn').onclick=async()=>{
  $('waSendBtn').disabled=true;
  $('waSendResult').textContent='Transmitindo figurinha sonora (envio único, sem reenvio automático)…';
  try{
-  const entry=await postJson('/api/whatsapp/send',{
-   projectId:$('waProject').value,
-   recipient:$('waRecipient').value.replace(/\D/g,''),
-   confirmSecondary:$('waConfirmSecondary').checked,
-   confirmSingle:$('waConfirmSingle').checked,
-  });
+  let entry;
+  if(waProvider==='evogo'){
+   evogoState.busy=true;updateWaControls();
+   entry=await postJson('/api/evogo/send',{
+    projectId:$('waProject').value,
+    recipient:$('waRecipient').value.replace(/\D/g,''),
+    confirmSingle:$('waConfirmSingle').checked,
+   });
+   evogoState.busy=false;
+  }else{
+   entry=await postJson('/api/whatsapp/send',{
+    projectId:$('waProject').value,
+    recipient:$('waRecipient').value.replace(/\D/g,''),
+    confirmSecondary:$('waConfirmSecondary').checked,
+    confirmSingle:$('waConfirmSingle').checked,
+   });
+  }
   $('waConfirmSingle').checked=false;
-  $('waSendResult').textContent=`Solicitação transmitida para ${entry.recipientMasked} (ID ${entry.messageIdRedacted||'n/d'}, sidecar ${entry.streamingSidecarBytes} B). Confirme fisicamente se o som tocou no aparelho receptor e registre abaixo.`;
+  $('waSendResult').textContent=`Solicitação transmitida para ${entry.recipientMasked} (ID ${entry.messageIdRedacted||'n/d'}, sidecar ${entry.streamingSidecarBytes??'?'} B). Confirme fisicamente se o som tocou no aparelho receptor e registre abaixo.`;
   await loadWaHistory();
  }catch(e){
+  evogoState.busy=false;
   $('waSendResult').textContent='Falha/incerteza na transmissão: '+e.message;
   await loadWaHistory();
  }finally{updateWaControls();}
 };
 
 function initStreams(){
+ api('/api/evogo/status').then(st=>{evogoState={...evogoState,...st};if(st.configured)runEvoGoDiagnose(false);else updateWaControls();}).catch(()=>{});
  api('/api/whatsapp/status').then(st=>{waState=st;updateWaControls();}).catch(e=>{$('waConnMsg').textContent=e.message;});
  loadWaHistory();
  try{

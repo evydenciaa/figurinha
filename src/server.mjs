@@ -5,6 +5,7 @@ import {pipeline} from 'node:stream/promises';
 import {parseRange} from './range.mjs';
 import {decodeUpload,MAX_BINARY_BODY} from './upload.mjs';
 import {createWhatsAppClient} from './wa-client.mjs';
+import {createEvoGoClient} from './evogo-client.mjs';
 import {dirname,join,relative,isAbsolute,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createProject,doctor,LIMIT} from './engine.mjs';
@@ -14,6 +15,7 @@ const waDir=resolve(process.env.FIGURINHA_WA_DIR||dirname(root));
 const port=Number(process.env.PORT||8787),host='127.0.0.1';
 await mkdir(root,{recursive:true});
 const wa=createWhatsAppClient({baseDir:base,libraryRoot:root,waDir});
+const evogo=createEvoGoClient({libraryRoot:root,waDir});
 
 let busy=false,healthCache=null,healthAt=0,healthPending=null;
 let progressState={busy:false,phase:'idle',percent:0,label:'',attempt:0};
@@ -66,8 +68,17 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==='GET'&&path==='/api/whatsapp/status')return json(res,200,await wa.status());
   if(req.method==='GET'&&path==='/api/whatsapp/history'){
    const st=await wa.status();
-   return json(res,200,st.available?await wa.history():[]);
+   if(st.available)return json(res,200,await wa.history());
+   try{
+    const raw=await readFile(join(waDir,'wa-test-history.jsonl'),'utf8');
+    const out=raw.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{try{return JSON.parse(l);}catch{return null;}}).filter(Boolean).reverse();
+    return json(res,200,out);
+   }catch{return json(res,200,[]);}
   }
+  if(req.method==='GET'&&path==='/api/evogo/status')return json(res,200,await evogo.status());
+  if(req.method==='POST'&&path==='/api/evogo/config')return json(res,200,await evogo.saveConfig(await jsonBody(req)));
+  if(req.method==='POST'&&path==='/api/evogo/diagnose')return json(res,200,await evogo.diagnose(await jsonBody(req)));
+  if(req.method==='POST'&&path==='/api/evogo/send')return json(res,200,await evogo.send(await jsonBody(req)));
   if(req.method==='GET'&&path==='/api/whatsapp/events'){
    res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','Connection':'keep-alive'});
    const sendEvent=(st)=>{if(!res.writableEnded)res.write('event: state\ndata: '+JSON.stringify(st)+'\n\n');};
