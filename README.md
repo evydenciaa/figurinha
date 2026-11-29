@@ -28,3 +28,6 @@ Veja [auditoria das issues e PRs](docs/AUDITORIA-V2.md) e [Antigravity atual](do
 
 ## Revisão V3
 Veja [auditoria de performance](docs/AUDITORIA-V3.md). Conversão registra tempos por fase, áudio e vídeo são processados em paralelo, áudio inicia em zero, prévia usa streaming HTTP e a biblioteca tem busca local. O transporte continua experimental.
+
+## Primeira instalação (Antigravity)
+Siga [docs/PRIMEIRA-EXECUCAO.md](docs/PRIMEIRA-EXECUCAO.md) e a skill `/figurinha-primeira-execucao`. Execute `npm run verify`, `npm run bench -- 3`, `npm run launch`. O smoke usa uma biblioteca temporária e testa HTTP, conversão e persistência sem conta WhatsApp. No Windows, start.cmd abre o navegador e mantém o servidor nesta janela.

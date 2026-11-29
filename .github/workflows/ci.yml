@@ -19,3 +19,5 @@ jobs:
       - run: node --check integrations/whatsapp/preflight.mjs
       - run: node --check public/app.js
       - run: node --check scripts/benchmark.mjs
+      - run: npm run smoke
+      - run: node --check scripts/launch.mjs

@@ -19,9 +19,11 @@ async function library(){const items=[];for(const entry of await readdir(root,{w
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cross-Origin-Resource-Policy','same-origin');res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
  try{
- const allowed=['127.0.0.1:'+port,'localhost:'+port];
+ const actualPort=server.address().port;
+ const allowed=['127.0.0.1:'+actualPort,'localhost:'+actualPort];
  if(!allowed.includes(req.headers.host)||req.headers.origin&&!allowed.map(h=>'http://'+h).includes(req.headers.origin))return json(res,403,{error:'Origem não autorizada.'});
  const path=new URL(req.url,'http://localhost').pathname;
+ if(req.method==='GET'&&path==='/api/status')return json(res,200,{app:'evydencia-figurinha',busy,port:actualPort});
  if(req.method==='GET'&&path==='/api/health')return json(res,200,await health());
  if(req.method==='GET'&&path==='/api/library')return json(res,200,await library());
  if(req.method==='POST'&&path==='/api/projects'){
@@ -48,4 +50,4 @@ const server=http.createServer(async(req,res)=>{
  return json(res,404,{error:'Rota não encontrada.'});
  }catch(e){console.error(e.message);if(!res.headersSent)json(res,400,{error:String(e.message).slice(0,700)});}
 });
-server.requestTimeout=300000;server.listen(port,host,()=>console.log('Evydência Figurinha Studio: http://'+host+':'+port));
+server.requestTimeout=300000;server.listen(port,host,()=>console.log('Evydência Figurinha Studio: http://'+host+':'+server.address().port));

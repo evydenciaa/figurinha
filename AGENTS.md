@@ -18,3 +18,6 @@ Leia docs/AUDITORIA-V2.md e docs/ANTIGRAVITY.md. Use /figurinha-auditoria. Prese
 Leia docs/AUDITORIA-V3.md. Priorize medir timings e tentativas antes de trocar o pipeline; preserve início de áudio zero, limite conservador e espera por ambos os workers antes de limpar arquivos. Não declarar ganho percentual sem benchmark.
 
 Use `npm run bench -- 3` para medir o motor em fixtures sintéticas. Preserve upload binário e compatibilidade JSON legada. Não use redução teórica de bytes como benchmark de latência.
+
+## Primeira instalação
+Use /figurinha-primeira-execucao e docs/PRIMEIRA-EXECUCAO.md. Rode npm run verify antes de alterações maiores. Use npm run launch para abrir editor Windows e npm run smoke para fluxo HTTP isolado. Não matar serviço de terceiros nem reinstalar dependências válidas. Priorize o primeiro envio sonoro autorizado, não reescreva UI antes de verificar transporte.

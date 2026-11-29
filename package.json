@@ -11,6 +11,9 @@
     "doctor": "node src/doctor.mjs",
     "test": "node --test",
     "mcp": "node src/mcp.mjs",
-    "bench": "node scripts/benchmark.mjs"
+    "bench": "node scripts/benchmark.mjs",
+    "launch": "node scripts/launch.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "verify": "npm run doctor && npm test && npm run smoke"
   }
 }
