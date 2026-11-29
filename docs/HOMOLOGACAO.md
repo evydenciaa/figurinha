@@ -44,3 +44,5 @@ Observação de gargalo: em `720p-10s`, ~88% do tempo ocorre em `visualMs` devid
 
 ## Papai Noel real — atualização
 Veja docs/NOEL-CHROMA.md. Teste de conversão independente executado com mídia real; CI desta alteração e reprodução física do Papai Noel ainda precisam de confirmação. Não confundir primeiro envio sintético com homologação deste arquivo.
+
+Primeiro CI chroma aprovado (986d9bc). Novo perfil visual preferencial 8 fps/q20/320, testado independentemente com o Noel real: 437.978 B, 79 quadros, 9.875 ms, transparência pixel a pixel por Pillow. Áudio 61.427 B, 9,9065 s, PTS 0. Consulte NOEL-CHROMA.md. CI do ajuste final e envio no aparelho ainda devem ser verificados.

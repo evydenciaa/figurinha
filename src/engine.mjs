@@ -69,7 +69,7 @@ export async function createProject(root,visual,audio,raw,opts={}){
   };
   let selected=null,attempts=0;
   const encodeVisual=async()=>{
-   const ladder=s.chroma?(d>7?[[Math.min(s.fps,10),25,256],[Math.min(s.fps,8),20,192],[6,15,160],[5,10,128]]:[[Math.min(s.fps,12),45,384],[Math.min(s.fps,10),30,256],[8,20,192],[6,15,160],[5,10,128]]):[[s.fps,65,512],[Math.min(s.fps,12),50,512],[Math.min(s.fps,10),40,384],[Math.min(s.fps,8),30,320],[Math.min(s.fps,6),20,256],[Math.min(s.fps,5),15,192]];
+   const ladder=s.chroma?(d>7?[[Math.min(s.fps,8),20,320],[Math.min(s.fps,8),15,256],[Math.min(s.fps,8),20,192],[6,15,160],[5,10,128]]:[[Math.min(s.fps,12),45,384],[Math.min(s.fps,10),30,256],[8,20,192],[6,15,160],[5,10,128]]):[[s.fps,65,512],[Math.min(s.fps,12),50,512],[Math.min(s.fps,10),40,384],[Math.min(s.fps,8),30,320],[Math.min(s.fps,6),20,256],[Math.min(s.fps,5),15,192]];
    for(const [fps,q,size] of ladder){attempts++;
     emit({phase:'visual',percent:Math.min(72,25+attempts*8),label:`Compressão inteligente WebP (tentativa ${attempts} · ${fps} fps)…`,attempt:attempts});
     const baseChain=frameChain(size,fps);
