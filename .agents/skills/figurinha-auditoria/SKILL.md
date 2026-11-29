@@ -8,3 +8,5 @@ description: Auditar e corrigir o motor e o transporte de figurinhas sonoras no 
 4. Execute testes offline de EXIF, hash, MIME, sidecar, wrapper e sticker comum; valide no navegador arquivos reais e biblioteca.
 5. Somente com ação explícita do operador, use número secundário e destino autorizado para teste único. Não envie automaticamente após reconexão.
 6. Registre evidência por gate, não declare reprodução pelo ACK. Commit pequeno, sem data/, logs, QR ou credenciais.
+
+No laboratório, após auditar dependências, execute npm run check e npm run inspect -- ID antes de pedir conexão. Se streamingSidecar faltar, bloqueie homologação e investigue. Não amplie limites a partir de um único relato Android.

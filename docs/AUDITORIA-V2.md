@@ -16,3 +16,11 @@ Preflight de SHA-256, codecs, duração, tamanho, dimensões, metadados EXIF ass
 
 ## Pendências
 CI novo, testes Windows/GUI e protocolo real; upstream ainda não instalado/testado neste ambiente. A integração não promete estabilidade nem suporte oficial. Testar RC13 e RC14 isoladamente, depois decidir pin e lockfile. Não assumir metadado sound-sha256 obrigatório universal: é convenção do upstream. Validar roundtrip de campo 134, mídia com sidecar, sticker normal inalterado, áudio em iOS/Android, favoritos e encaminhamento. Não conectar conta de produção. Não aumentar limites sem evidência física.
+
+## Novos achados do projeto brasileiro (consulta adicional)
+- https://github.com/coelhobugado/whatsapp-figurinhas-com-som/issues/6 — ícone de som presente, mas reprodução falhou no Termux/Node 26/FFmpeg 8.1.2. Autor relata êxito em Android/Desktop e pede OGG isolado, lista de encoders, outro remetente e Node 22. Causa ainda não confirmada. Não tratar ícone/ACK como sucesso.
+- https://github.com/coelhobugado/whatsapp-figurinhas-com-som/pull/10 — merge e release v0.2.0: até 30 s e 1 MB em perfil sonoro. Autor relata até 60 s/1,36 MB num Android, sem iPhone e sem testar bot V2 end-to-end. Manter perfil conservador local até homologar; criar perfil experimental separado apenas após evidência.
+- https://github.com/coelhobugado/whatsapp-figurinhas-com-som/pull/7 — atualização por releases, não main. Não implementar auto-update do protocolo durante uso.
+- alkhrzmy: listagens de issues/PRs vazias, não há validação comunitária suficiente. haythamasalama: PRs #1/#2 de dependências, não comprovam compatibilidade sonora.
+
+Adicionado comando inspect (sem conexão) e teste offline com Baileys real, upload/relay simulados, campo 134, áudio, sidecar e sticker comum. Não equivale a envio físico. Executar após revisão/instalação do lab; falha de sidecar é gate bloqueante. Não há CI de dependências do lab automático nesta revisão.
