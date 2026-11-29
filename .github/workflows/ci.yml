@@ -15,3 +15,5 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: npm run doctor
       - run: npm test
+      - run: node --check integrations/whatsapp/send.mjs
+      - run: node --check integrations/whatsapp/preflight.mjs

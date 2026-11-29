@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {run,createProject,doctor,probe} from '../src/engine.mjs';
+import {validId,prepare} from '../integrations/whatsapp/preflight.mjs';
+const ff=(args)=>run(process.env.FFMPEG||'ffmpeg',['-hide_banner','-loglevel','error','-y',...args]);
+test('doctor verifica codecs reais',async()=>{const d=await doctor();assert.ok(d.ok);assert.equal(d.codecs.length,4);});
+test('imagem estática + áudio externo curto; preflight rejeita arquivo adulterado',async()=>{const dir=await mkdtemp(join(tmpdir(),'figurinha-reg-'));try{
+ const img=join(dir,'img.png'),aud=join(dir,'a.wav'),lib=join(dir,'library');
+ await ff(['-f','lavfi','-i','color=red:size=96x64','-frames:v','1','-threads','1',img]);
+ await ff(['-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','0.6',aud]);
+ const m=await createProject(lib,await readFile(img),await readFile(aud),{duration:2,audioMode:'external'});
+ assert.ok(validId(m.id));assert.ok(m.hasAudio);
+ const p=await probe(join(lib,m.id,'preview.mp4'));assert.ok(Number(p.format.duration)>1.8);
+ const a=await probe(join(lib,m.id,'sound.ogg'));assert.equal(a.streams.length,1);assert.equal(a.streams[0].codec_name,'opus');assert.ok(Number(a.format.duration)>1.8);
+ const {appendFile}=await import('node:fs/promises');await appendFile(join(lib,m.id,'sound.ogg'),'x');
+ await assert.rejects(prepare(lib,m.id,{}),/Integridade/);
+ }finally{await rm(dir,{recursive:true,force:true});}});
+test('identificador de projeto estrito',()=>{for(const v of ['../x','------------------------------------','abc',null])assert.equal(validId(v),false);});
+test('sem áudio e recorte de vídeo',async()=>{const dir=await mkdtemp(join(tmpdir(),'figurinha-cut-'));try{const f=join(dir,'v.mp4');await ff(['-f','lavfi','-i','testsrc2=size=96x64:rate=15','-t','3','-c:v','libx264','-threads','1',f]);const m=await createProject(join(dir,'library'),await readFile(f),null,{start:1,duration:1,audioMode:'none'});assert.equal(m.hasAudio,false);assert.equal(m.audioSha256,null);assert.equal(m.duration,1);}finally{await rm(dir,{recursive:true,force:true});}});

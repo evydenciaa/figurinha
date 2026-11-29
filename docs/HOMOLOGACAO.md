@@ -13,3 +13,6 @@
 
 ## Experimento nativo
 Leia integrations/whatsapp/README.md. Use uma conta secundária e destinatário que consentiu. Salve versões, hash, duração e ID redigido da mensagem, sem telefone nem credencial. Compare o áudio reproduzido com a prévia. Falha não autoriza retry automático. O adaptador usa prévia MP4 recodificada pelo upstream; não promete preservar bit a bit o WebP local.
+
+## V2
+CI V1 aprovado. CI V2 e Windows ainda pendentes. Validar hash/EXIF antes do envio, bloqueio por arquivo adulterado e áudio externo curto. A prévia MP4 não é mais utilizada pelo adaptador. A preparação WebP injeta EXIF em memória, portanto o hash final visual difere do original; áudio deve manter o mesmo SHA-256.

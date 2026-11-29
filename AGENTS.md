@@ -10,3 +10,6 @@ Objetivo: editor local Windows para produzir figurinhas com som com operação s
 - Verifique licenças e fixe SHA/lockfile de dependências experimentais; não copie código de licença não comercial.
 - Rode testes com arquivos sintéticos e teste a UI no navegador; documente versões, erros e evidências em docs/HOMOLOGACAO.md. Não declare 100% funcional se algum gate faltar.
 - Referências: docs/UPSTREAM.md. Priorize corrigir falhas reais, não criar arquitetura excessiva.
+
+## Revisão V2
+Leia docs/AUDITORIA-V2.md e docs/ANTIGRAVITY.md. Use /figurinha-auditoria. Preserve envio direto de buffers validados; não reintroduza recodificação do MP4. Não confunda CI local com homologação de protocolo.

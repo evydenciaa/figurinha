@@ -22,3 +22,6 @@ Leia AGENTS.md. Use /figurinha-bootstrap e /figurinha-homologacao. O MCP local e
 ## Estado
 
 MVP com código de conversão real; resultados de CI e testes de aparelho devem ser consultados antes de declarar estabilidade. Nenhum envio real foi homologado neste commit.
+
+## Revisão V2
+Veja [auditoria das issues e PRs](docs/AUDITORIA-V2.md) e [Antigravity atual](docs/ANTIGRAVITY.md). O laboratório agora valida a integridade das duas mídias, injeta EXIF em memória e usa buffers diretamente, sem recodificar o MP4. Envio físico continua pendente.
