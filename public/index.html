@@ -1,1 +1,232 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Evydência Figurinha Studio</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head><body><header><div class="brand">EVYDÊNCIA <span>FIGURINHA STUDIO</span></div><div id="health" role="status">Verificando FFmpeg…</div></header><main><section class="intro"><p>ESTÚDIO LOCAL · VÍDEO E ÁUDIO</p><h1>Crie figurinhas que ganham voz.</h1><p>Transforme seus vídeos e imagens em animações de 512 × 512, com áudio sincronizado e prévia. Seus arquivos ficam neste computador.</p></section><div class="layout"><section class="panel"><h2>1. Nova figurinha</h2><form id="form"><label>Nome<input name="name" value="Minha figurinha" maxlength="80" required></label><label class="upload" id="drop">Vídeo, GIF ou imagem — arraste aqui<input type="file" id="visual" accept="video/*,image/*" required></label><div id="original" class="original" hidden></div><label>Som<select name="audioMode" id="mode"><option value="original">Áudio original do vídeo</option><option value="external">Áudio externo (MP3, WAV, OGG)</option><option value="none">Sem som</option></select></label><label id="audioLabel" hidden>Arquivo de áudio<input id="audio" type="file" accept="audio/*"></label><div class="fields"><label>Início (s)<input name="start" type="number" min="0" max="3600" step="0.1" value="0"></label><label>Duração (s)<input name="duration" type="number" min="1" max="10" step="0.1" value="5"></label></div><div class="fields"><label>Fluidez<select name="fps"><option>10</option><option>12</option><option selected>15</option><option>20</option><option>24</option></select></label><label>Enquadramento<select name="fit"><option value="contain">Preservar imagem</option><option value="cover">Preencher quadrado</option></select></label></div><button id="convert" type="submit">Converter figurinha</button><p id="status" role="status" aria-live="polite"></p></form></section><section class="panel"><h2>2. Prévia</h2><div id="preview" class="preview"><p>O resultado aparecerá aqui.</p></div><p class="note">O MP4 é uma prévia com áudio. WebP e OGG são mídias separadas; o envio sonoro nativo exige um cliente compatível.</p></section></div><section class="panel library"><h2>3. Minha biblioteca</h2><label>Buscar figurinha<input id="search" type="search" placeholder="Nome da figurinha"></label><div id="library"></div></section></main></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evydência Figurinha Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">EVYDÊNCIA <span>FIGURINHA STUDIO</span></div>
+    <div id="health" role="status">Verificando FFmpeg…</div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p>ESTÚDIO LOCAL · SOUND STICKERS NATIVOS</p>
+      <h1>Crie e envie figurinhas que ganham voz.</h1>
+      <p>Recorte visual, onda sonora real, texto sobreposto e compressão inteligente em 512 × 512 com Opus 48 kHz sincronizado — tudo processado localmente no seu Windows.</p>
+    </section>
+
+    <div class="layout">
+      <section class="panel">
+        <h2>1. Estúdio de criação</h2>
+        <form id="form">
+          <label>Nome da figurinha
+            <input name="name" value="Minha figurinha" maxlength="80" required>
+          </label>
+
+          <label class="upload" id="drop">Arraste vídeo, GIF ou imagem aqui — ou clique para escolher
+            <input type="file" id="visual" accept="video/*,image/*" required>
+          </label>
+
+          <div id="stageWrap" class="stage-wrap" hidden>
+            <div class="stage-head">
+              <span id="sourceMeta" class="note"></span>
+              <div class="seg-toggle" role="group" aria-label="Enquadramento quadrado">
+                <button type="button" class="seg-btn active" data-fit="contain">Preservar</button>
+                <button type="button" class="seg-btn" data-fit="cover">Preencher 1:1</button>
+              </div>
+              <input type="hidden" name="fit" id="fitInput" value="contain">
+            </div>
+
+            <div class="stage-square" id="stageSquare">
+              <div id="stageMedia" class="stage-media"></div>
+              <div id="stageCaption" class="stage-caption pos-bottom style-white" hidden></div>
+            </div>
+
+            <div class="timeline-box" id="timelineBox">
+              <div class="timeline-bar-row">
+                <button type="button" id="playSegmentBtn" class="btn-secondary btn-compact">▶ Tocar trecho</button>
+                <span id="trimSummary" class="note">0.0 s → 5.0 s (5.0 s)</span>
+              </div>
+
+              <div class="wave-wrap" id="waveWrap" title="Clique para posicionar o início do recorte">
+                <canvas id="waveformCanvas" width="520" height="72"></canvas>
+                <div id="trimSelection" class="trim-selection"></div>
+                <div id="playhead" class="playhead" hidden></div>
+              </div>
+              <p id="waveStatus" class="note"></p>
+
+              <div class="fields">
+                <label>Início do recorte: <strong id="startVal">0.0 s</strong>
+                  <input id="trimStartRange" type="range" min="0" max="0" step="0.1" value="0">
+                  <input name="start" id="startNum" type="number" min="0" max="3600" step="0.1" value="0" class="compact-num">
+                </label>
+                <label>Duração: <strong id="durVal">5.0 s</strong>
+                  <input id="trimDurRange" type="range" min="1" max="10" step="0.1" value="5">
+                  <input name="duration" id="durNum" type="number" min="1" max="10" step="0.1" value="5" class="compact-num">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="fields">
+            <label>Fonte de áudio
+              <select name="audioMode" id="mode">
+                <option value="original">Áudio original do vídeo</option>
+                <option value="external">Áudio externo (MP3, WAV, OGG)</option>
+                <option value="none">Sem som</option>
+              </select>
+            </label>
+            <label id="volumeWrap">Volume do áudio: <strong id="volumeVal">100%</strong>
+              <input name="volume" id="volumeRange" type="range" min="0" max="200" step="5" value="100">
+            </label>
+          </div>
+
+          <label id="audioLabel" hidden>Arquivo de áudio externo
+            <input id="audio" type="file" accept="audio/*">
+          </label>
+          <audio id="extAudioPreview" hidden></audio>
+
+          <div class="caption-box">
+            <label>Texto personalizado na figurinha (opcional)
+              <input id="captionText" type="text" maxlength="60" placeholder="Ex.: BOM DIA! 🔥">
+            </label>
+            <div class="fields" id="captionOpts" hidden>
+              <label>Posição
+                <select id="captionPos">
+                  <option value="bottom" selected>Inferior</option>
+                  <option value="top">Superior</option>
+                  <option value="center">Centro</option>
+                </select>
+              </label>
+              <label>Estilo
+                <select id="captionStyle">
+                  <option value="white" selected>Branco com contorno</option>
+                  <option value="yellow">Amarelo destaque</option>
+                  <option value="badge">Faixa escura</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <details class="advanced">
+            <summary>Configurações avançadas (compressão inteligente ativa)</summary>
+            <div class="advanced-body">
+              <p class="note">A compressão inteligente ajusta automaticamente FPS, qualidade e resolução interna para respeitar os limites do WhatsApp (500 KB WebP / 256 KB Opus).</p>
+              <label>Fluidez inicial (FPS)
+                <select name="fps">
+                  <option>10</option>
+                  <option>12</option>
+                  <option selected>15</option>
+                  <option>20</option>
+                  <option>24</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <div id="progressWrap" class="progress-wrap" hidden>
+            <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+            <span id="progressLabel" class="note">Preparando…</span>
+          </div>
+
+          <button id="convert" type="submit">Gerar figurinha</button>
+          <p id="status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>2. Resultado e prévia</h2>
+        <div id="preview" class="preview">
+          <p>Sua figurinha convertida aparecerá aqui para revisão com áudio.</p>
+        </div>
+        <p class="note">O envio pelo WhatsApp reutiliza diretamente <code>sticker.webp</code> e <code>sound.ogg</code> validados, sem recodificar o MP4 de prévia.</p>
+      </section>
+    </div>
+
+    <section class="panel library">
+      <div class="lib-head">
+        <h2>3. Minha biblioteca</h2>
+        <div class="lib-filters">
+          <div class="seg-toggle" id="libFilterGroup" role="group" aria-label="Filtrar biblioteca">
+            <button type="button" class="seg-btn active" data-filter="all">Todas</button>
+            <button type="button" class="seg-btn" data-filter="favorites">★ Favoritas</button>
+            <button type="button" class="seg-btn" data-filter="sound">🔊 Com som</button>
+          </div>
+          <input id="search" type="search" placeholder="Buscar figurinha…" aria-label="Buscar figurinha">
+        </div>
+      </div>
+      <div id="library"></div>
+    </section>
+
+    <section class="panel whatsapp" id="whatsappSection">
+      <div class="wa-head">
+        <div>
+          <h2>4. Envio WhatsApp (Conta Secundária)</h2>
+          <p class="note">Transporte isolado em <code>integrations/whatsapp/</code>. Envio individual único, sem lote e sem reenvio automático. Sessão salva apenas em <code>data/</code> (ignorado pelo Git).</p>
+        </div>
+        <div class="wa-badges">
+          <span id="waStatusBadge" class="badge badge-muted">Verificando transporte…</span>
+          <span id="waAccount" class="badge badge-muted" hidden></span>
+        </div>
+      </div>
+
+      <p id="waTransport" class="note"></p>
+
+      <div class="wa-grid">
+        <div class="wa-card">
+          <h3>Conexão de teste</h3>
+          <label class="check">
+            <input type="checkbox" id="waConfirmSecondary">
+            <span>Confirmo que utilizarei exclusivamente uma <strong>conta secundária autorizada</strong> (nunca WhatsApp comercial).</span>
+          </label>
+          <div class="wa-actions">
+            <button type="button" id="waConnectBtn">Conectar conta secundária</button>
+            <button type="button" id="waDisconnectBtn" class="btn-secondary" disabled>Desconectar</button>
+            <button type="button" id="waResetBtn" class="btn-ghost" disabled>Limpar sessão</button>
+          </div>
+          <div id="waQrBox" class="wa-qr" hidden>
+            <p class="note"><strong>Escaneie o QR Code no WhatsApp da conta secundária</strong> (Aparelhos conectados → Conectar aparelho):</p>
+            <img id="waQrImg" alt="QR Code WhatsApp conta secundária">
+            <p id="waQrTime" class="note"></p>
+          </div>
+          <p id="waConnMsg" class="note" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="wa-card">
+          <h3>Envio individual e diagnóstico</h3>
+          <label>Figurinha sonora da biblioteca
+            <select id="waProject">
+              <option value="">Selecione uma figurinha com áudio…</option>
+            </select>
+          </label>
+          <div class="wa-actions">
+            <button type="button" id="waDiagnoseBtn" class="btn-secondary">Diagnosticar transporte</button>
+          </div>
+          <div id="waDiagOutput" class="wa-diag" hidden></div>
+
+          <label>Destinatário autorizado (DDI + DDD + número)
+            <input id="waRecipient" type="tel" inputmode="numeric" placeholder="Ex.: 5511999999999" autocomplete="off">
+          </label>
+          <label class="check">
+            <input type="checkbox" id="waConfirmSingle">
+            <span>Confirmo <strong>envio individual único</strong> para este número autorizado (sem disparo em massa e sem retry automático).</span>
+          </label>
+          <button type="button" id="waSendBtn" disabled>Enviar figurinha sonora (teste único)</button>
+          <p id="waSendResult" class="note" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="wa-history-wrap">
+        <h3>Histórico local e verificação sonora</h3>
+        <p class="note">Retorno de transmissão ou ID de mensagem <strong>não comprova reprodução sonora</strong>. Confirme no aparelho receptor e registre abaixo.</p>
+        <div id="waHistory"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

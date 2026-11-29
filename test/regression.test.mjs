@@ -20,3 +20,14 @@ test('imagem estática + áudio externo curto; preflight rejeita arquivo adulter
  }finally{await rm(dir,{recursive:true,force:true});}});
 test('identificador de projeto estrito',()=>{for(const v of ['../x','------------------------------------','abc',null])assert.equal(validId(v),false);});
 test('sem áudio e recorte de vídeo',async()=>{const dir=await mkdtemp(join(tmpdir(),'figurinha-cut-'));try{const f=join(dir,'v.mp4');await ff(['-f','lavfi','-i','testsrc2=size=96x64:rate=15','-t','3','-c:v','libx264','-threads','1',f]);const m=await createProject(join(dir,'library'),await readFile(f),null,{start:1,duration:1,audioMode:'none'});assert.equal(m.hasAudio,false);assert.equal(m.audioSha256,null);assert.equal(m.duration,1);}finally{await rm(dir,{recursive:true,force:true});}});
+test('conversão de GIF animado com áudio externo e sem som',async()=>{const dir=await mkdtemp(join(tmpdir(),'figurinha-gif-'));try{
+ const gif=join(dir,'anim.gif'),aud=join(dir,'tone.wav'),lib=join(dir,'library');
+ await ff(['-f','lavfi','-i','testsrc2=size=96x64:rate=10','-t','2',gif]);
+ await ff(['-f','lavfi','-i','sine=frequency=520:sample_rate=48000','-t','2',aud]);
+ const m1=await createProject(lib,await readFile(gif),await readFile(aud),{duration:2,audioMode:'external',name:'GIF Som'});
+ assert.equal(m1.hasAudio,true);assert.ok(m1.webpBytes<=500000);
+ const ap=await probe(join(lib,m1.id,'sound.ogg'));
+ assert.equal(ap.streams[0].codec_name,'opus');assert.equal(Number(ap.streams[0].start_time),0);
+ const m2=await createProject(lib,await readFile(gif),null,{duration:2,audioMode:'none',name:'GIF Mudo'});
+ assert.equal(m2.hasAudio,false);assert.equal(m2.audioSha256,null);
+}finally{await rm(dir,{recursive:true,force:true});}});

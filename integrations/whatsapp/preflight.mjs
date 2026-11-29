@@ -22,5 +22,5 @@ export async function prepare(root,id,webp){
  const ready=webp.injectWhatsAppExif(visual,meta,{forceAnimatedDurationMs:Math.round(m.duration*1000)});
  const after=webp.parseWebpInfo(ready);
  if(!after.isAnimated||after.width!==512||after.height!==512||after.exifMeta?.['sound-sha256']!==sha(audio)||ready.length>500000)throw Error('EXIF ou WebP final inválido; reconverta com duração menor');
- return {webpBuffer:ready,audioBuffer:audio,width:512,height:512,isAnimated:true,audioSeconds:Math.max(1,Math.ceil(duration)),audioMimetype:'audio/ogg; codecs=opus',soundSha256:sha(audio),exifMeta:meta,emojis:['🔊']};
+ return {webpBuffer:ready,audioBuffer:audio,width:512,height:512,isAnimated:true,audioSeconds:Math.max(1,Math.round(duration)),audioMimetype:'audio/ogg; codecs=opus',soundSha256:sha(audio),exifMeta:meta,emojis:['🔊']};
 }
