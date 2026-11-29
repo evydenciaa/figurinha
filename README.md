@@ -25,3 +25,6 @@ MVP com código de conversão real; resultados de CI e testes de aparelho devem 
 
 ## Revisão V2
 Veja [auditoria das issues e PRs](docs/AUDITORIA-V2.md) e [Antigravity atual](docs/ANTIGRAVITY.md). O laboratório agora valida a integridade das duas mídias, injeta EXIF em memória e usa buffers diretamente, sem recodificar o MP4. Envio físico continua pendente.
+
+## Revisão V3
+Veja [auditoria de performance](docs/AUDITORIA-V3.md). Conversão registra tempos por fase, áudio e vídeo são processados em paralelo, áudio inicia em zero, prévia usa streaming HTTP e a biblioteca tem busca local. O transporte continua experimental.

@@ -13,3 +13,6 @@ Objetivo: editor local Windows para produzir figurinhas com som com operação s
 
 ## Revisão V2
 Leia docs/AUDITORIA-V2.md e docs/ANTIGRAVITY.md. Use /figurinha-auditoria. Preserve envio direto de buffers validados; não reintroduza recodificação do MP4. Não confunda CI local com homologação de protocolo.
+
+## Revisão V3
+Leia docs/AUDITORIA-V3.md. Priorize medir timings e tentativas antes de trocar o pipeline; preserve início de áudio zero, limite conservador e espera por ambos os workers antes de limpar arquivos. Não declarar ganho percentual sem benchmark.
