@@ -13,3 +13,6 @@ Normalização do PTS inicial do áudio, validação do contêiner e início, ex
 
 ## Próxima etapa orientada a medição
 Medir mediana/p95 no Windows com vídeo simples, movimento complexo, 1080p, GIF, imagem com áudio, 5 e 10 s. Comparar pipeline atual com intermediário FFV1 de 512 px (uma decodificação de origem), amostra de 1 s em múltiplos trechos e dedup de frames. Aceitar apenas se qualidade e duração preservadas e melhora demonstrada. Não paralelizar múltiplos projetos sem controle de CPU/memória. Testar HTTP Range no navegador e protocolo offline separado. Sem novos envios nem acesso comercial.
+
+## Transporte local e benchmark
+Substituído Base64 do navegador por Blob binário com cabeçalho JSON limitado. Evita expansão de ~33% dos bytes de mídia; redução teórica de ~25% do payload Base64, não benchmark de latência. Endpoint legado continua compatível. Testes validam integridade, truncamento e limites. `npm run bench -- 3` usa fixtures sintéticas, mede mediana/p95 (amostra pequena, p95 apenas indicativo), tamanho, tentativas e FPS, sem enviar mensagens. Compare no mesmo PC e versão de FFmpeg; para baseline anterior use medição externa pois o commit V2 não registra timings. Não há resultados de benchmark Windows publicados nesta auditoria.

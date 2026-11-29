@@ -3,6 +3,7 @@ import {readFile,readdir,mkdir,stat,realpath} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import {pipeline} from 'node:stream/promises';
 import {parseRange} from './range.mjs';
+import {decodeUpload,MAX_BINARY_BODY} from './upload.mjs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createProject,doctor,LIMIT} from './engine.mjs';
@@ -13,7 +14,7 @@ async function health(){if(healthCache&&Date.now()-healthAt<30000)return healthC
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const mime={'index.html':'text/html; charset=utf-8','app.js':'text/javascript; charset=utf-8','style.css':'text/css; charset=utf-8','sticker.webp':'image/webp','sound.ogg':'audio/ogg','preview.mp4':'video/mp4','manifest.json':'application/json'};
 const json=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
-async function body(req){let n=0;const chunks=[];for await(const b of req){n+=b.length;if(n>Math.ceil(LIMIT*8/3)+65536)throw Error('Upload acima do limite.');chunks.push(b);}return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
+async function body(req,max){const advertised=Number(req.headers['content-length']);if(Number.isFinite(advertised)&&advertised>max)throw Error('Upload acima do limite.');let n=0;const chunks=[];for await(const b of req){n+=b.length;if(n>max)throw Error('Upload acima do limite.');chunks.push(b);}return Buffer.concat(chunks,n);}
 async function library(){const items=[];for(const entry of await readdir(root,{withFileTypes:true})){if(entry.isDirectory()&&uuid.test(entry.name)){try{items.push(JSON.parse(await readFile(join(root,entry.name,'manifest.json'),'utf8')));}catch{}}}return items.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));}
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cross-Origin-Resource-Policy','same-origin');res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
@@ -24,9 +25,10 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&path==='/api/health')return json(res,200,await health());
  if(req.method==='GET'&&path==='/api/library')return json(res,200,await library());
  if(req.method==='POST'&&path==='/api/projects'){
- if(req.headers['x-figurinha-local']!=='1'||!req.headers['content-type']?.startsWith('application/json'))return json(res,403,{error:'Requisição inválida.'});
+ const kind=req.headers['content-type']?.split(';')[0].trim();
+ if(req.headers['x-figurinha-local']!=='1'||!['application/json','application/octet-stream'].includes(kind))return json(res,403,{error:'Requisição inválida.'});
  if(busy)return json(res,409,{error:'Conversão em andamento.'});busy=true;
- try{const b=await body(req);if(typeof b.visual!=='string'||b.audio!=null&&typeof b.audio!=='string')throw Error('Mídia inválida.');const m=await createProject(root,Buffer.from(b.visual,'base64'),b.audio?Buffer.from(b.audio,'base64'):null,b.settings);return json(res,201,m);}finally{busy=false;}
+ try{let b;if(kind==='application/octet-stream'){b=decodeUpload(await body(req,MAX_BINARY_BODY));}else{const legacy=JSON.parse((await body(req,Math.ceil(LIMIT*8/3)+65536)).toString('utf8'));if(typeof legacy.visual!=='string'||legacy.audio!=null&&typeof legacy.audio!=='string')throw Error('Mídia inválida.');b={visual:Buffer.from(legacy.visual,'base64'),audio:legacy.audio?Buffer.from(legacy.audio,'base64'):null,settings:legacy.settings};}const m=await createProject(root,b.visual,b.audio,b.settings);return json(res,201,m);}finally{busy=false;}
  }
  if(req.method==='GET'||req.method==='HEAD'){
  let file;let name;let isMedia=false;

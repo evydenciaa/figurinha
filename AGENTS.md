@@ -16,3 +16,5 @@ Leia docs/AUDITORIA-V2.md e docs/ANTIGRAVITY.md. Use /figurinha-auditoria. Prese
 
 ## Revisão V3
 Leia docs/AUDITORIA-V3.md. Priorize medir timings e tentativas antes de trocar o pipeline; preserve início de áudio zero, limite conservador e espera por ambos os workers antes de limpar arquivos. Não declarar ganho percentual sem benchmark.
+
+Use `npm run bench -- 3` para medir o motor em fixtures sintéticas. Preserve upload binário e compatibilidade JSON legada. Não use redução teórica de bytes como benchmark de latência.

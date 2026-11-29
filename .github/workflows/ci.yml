@@ -17,3 +17,5 @@ jobs:
       - run: npm test
       - run: node --check integrations/whatsapp/send.mjs
       - run: node --check integrations/whatsapp/preflight.mjs
+      - run: node --check public/app.js
+      - run: node --check scripts/benchmark.mjs
