@@ -331,25 +331,58 @@ function links(m,includeTech=false){
 
 function show(m){
  currentPreviewId=m.id;
- const video=el('video');video.src=url(m,'preview.mp4');video.controls=true;video.playsInline=true;
+ const visual=el('img');visual.src=url(m,'sticker.webp');visual.alt='Figurinha WebP final';visual.className='alpha-preview bg-checker';
+
+ const bgBar=el('div');bgBar.className='seg-toggle preview-bg-bar';bgBar.setAttribute('role','group');bgBar.setAttribute('aria-label','Fundo da prévia transparente');
+ for(const [cls,label] of [['bg-checker','Quadriculado'],['bg-wa-light','WhatsApp Claro'],['bg-wa-dark','WhatsApp Escuro']]){
+  const btn=el('button',label);btn.type='button';btn.className='seg-btn'+(cls==='bg-checker'?' active':'');
+  btn.onclick=()=>{
+   visual.className='alpha-preview '+cls;
+   for(const b of bgBar.querySelectorAll('button'))b.classList.toggle('active',b===btn);
+  };
+  bgBar.append(btn);
+ }
+
+ const syncWrap=el('div');syncWrap.className='sync-audio-wrap';
+ if(m.hasAudio){
+  const audio=el('audio');audio.src=url(m,'sound.ogg');audio.controls=true;audio.preload='metadata';
+  const playSync=el('button','▶ Tocar figurinha transparente com som');playSync.type='button';playSync.className='btn-secondary';
+  playSync.onclick=()=>{
+   visual.src=url(m,'sticker.webp')+'?sync='+Date.now();
+   audio.currentTime=0;
+   audio.play().catch(()=>{});
+  };
+  syncWrap.append(playSync,audio);
+ }
+
+ const actual=el('p',m.hasAlpha
+  ?`WebP transparente final (${m.animationFrames||'?'} quadros · ${((m.animationDurationMs||m.duration*1000)/1000).toFixed(2)} s)`+(m.autoCrop?' · enquadramento otimizado':'')
+  :'WebP final · sem canal alfa sinalizado.');
+ actual.className='note';
  const info=el('p',`${m.name} · ${Math.round(m.webpBytes/1000)} KB · ${m.duration.toFixed(1)} s`+(m.hasAudio?` · áudio ${Math.round(m.audioBytes/1000)} KB`:' · sem som'));
+
  const actions=el('div');actions.className='preview-actions';
  if(m.hasAudio){
   const waBtn=el('button','Enviar no WhatsApp');waBtn.type='button';waBtn.onclick=()=>selectForWhatsApp(m.id);
   actions.append(waBtn);
  }
+
+ const mp4Details=el('details');mp4Details.className='advanced compact-adv';
+ mp4Details.append(el('summary','Prévia MP4 de conferência (sem transparência)'));
+ const mp4Body=el('div');mp4Body.className='advanced-body';
+ const video=el('video');video.src=url(m,'preview.mp4');video.controls=true;video.playsInline=true;video.preload='metadata';
+ mp4Body.append(video);
+ mp4Details.append(mp4Body);
+
  const tech=el('details');tech.className='advanced compact-adv';
  tech.append(el('summary','Detalhes técnicos'));
  const techBody=el('div');techBody.className='advanced-body';
  techBody.append(
-  el('p',`Compressão: ${m.compression?.fps??'?'} fps · qualidade ${m.compression?.quality??'?'} · ${m.compression?.attempts??1} tentativa(s)`+(m.timings?` · ${(m.timings.totalMs/1000).toFixed(2)} s`:'')),
+  el('p',`Compressão: ${m.compression?.fps??'?'} fps · qualidade ${m.compression?.quality??'?'} · ${m.compression?.workSize??512} px · ${m.compression?.attempts??1} tentativa(s)`+(m.timings?` · ${(m.timings.totalMs/1000).toFixed(2)} s`:'')+(m.autoCrop?` · crop ${m.autoCrop.w}×${m.autoCrop.h}`:'')),
   links(m,true),
  );
  tech.append(techBody);
- const visual=el('img');visual.src=url(m,'sticker.webp');visual.alt='Figurinha WebP final';visual.className='alpha-preview';
- const actual=el('p',m.hasAlpha?'WebP final · canal alfa presente; confira as bordas.':'WebP final · sem canal alfa sinalizado.');
- const audioLabel=el('p','Prévia MP4 com áudio (fundo não transparente).');
- $('preview').replaceChildren(visual,actual,audioLabel,video,info,actions,links(m,false),tech);
+ $('preview').replaceChildren(bgBar,visual,actual,syncWrap,info,actions,links(m,false),mp4Details,tech);
 }
 
 function selectForWhatsApp(id){

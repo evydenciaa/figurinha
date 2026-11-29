@@ -95,9 +95,10 @@
             <summary>Google Flow · Fundo transparente</summary>
             <div class="advanced-body">
               <label class="check"><input type="checkbox" name="chroma" value="1"><span>Remover fundo (chroma key)</span></label>
-              <div class="fields"><label>Cor do fundo<input type="color" name="chromaColor" value="#12c424"></label><label>Tolerância<input type="number" name="chromaTolerance" value="0.16" min="0.01" max="0.5" step="0.01"></label><label>Suavidade<input type="number" name="chromaBlend" value="0.06" min="0" max="0.3" step="0.01"></label></div>
+              <div class="fields fields-3"><label>Cor do fundo<input type="color" name="chromaColor" value="#12c424"></label><label>Tolerância<input type="number" name="chromaTolerance" value="0.16" min="0.01" max="0.5" step="0.01"></label><label>Suavidade<input type="number" name="chromaBlend" value="0.06" min="0" max="0.3" step="0.01"></label></div>
+              <label class="check"><input type="checkbox" name="chromaAutoCrop" value="1" checked><span>Ajustar personagem ao quadrado (recorte fixo calculado em todos os quadros, sem cortar gestos).</span></label>
               <label class="check"><input type="checkbox" name="fitWhole" value="1"><span>Preservar vídeo inteiro até 12,375 s: ajustar velocidade para no máximo 9,9 s, sem cortar a fala (áudio original, início zero).</span></label>
-              <p class="note">Cor inicial calibrada no vídeo do Papai Noel. Use Preservar para não cortar gestos; confira a transparência no WebP final. MP4 de conferência não tem canal alfa.</p>
+              <p class="note">Cor inicial calibrada no vídeo do Papai Noel. Use Preservar + Ajuste ao quadrado para preencher melhor o sticker sem cortar as mãos; confira a transparência no WebP final sobre fundos claro e escuro.</p>
             </div>
           </details>
           <div class="caption-box">

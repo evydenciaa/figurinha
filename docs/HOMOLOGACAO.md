@@ -42,7 +42,19 @@ Observação de gargalo: em `720p-10s`, ~88% do tempo ocorre em `visualMs` devid
 - Retorno do operador: *"chegou o sticker com áudio no número de destino"*
 - Pendências para homologação 100% fechada: confirmar explicitamente reprodução do som ao toque em **Android e iPhone**, sincronia, **favoritos** e **encaminhamento preservando áudio**.
 
-## Papai Noel real — atualização
-Veja docs/NOEL-CHROMA.md. Teste de conversão independente executado com mídia real; CI desta alteração e reprodução física do Papai Noel ainda precisam de confirmação. Não confundir primeiro envio sintético com homologação deste arquivo.
+## Papai Noel real — homologação e otimização (29/11/2026)
+Veja [docs/NOEL-CHROMA.md](NOEL-CHROMA.md). Mídia real de origem (`noelsticker.mp4`, `1920×1080`, 24 fps, 262 quadros, `10,92 s`, H.264 + AAC 48 kHz) mantida apenas localmente em `data/inbox/` (nunca versionada).
 
-Primeiro CI chroma aprovado (986d9bc). Novo perfil visual preferencial 8 fps/q20/320, testado independentemente com o Noel real: 437.978 B, 79 quadros, 9.875 ms, transparência pixel a pixel por Pillow. Áudio 61.427 B, 9,9065 s, PTS 0. Consulte NOEL-CHROMA.md. CI do ajuste final e envio no aparelho ainda devem ser verificados.
+### Rodada 1 — Envio real validado (perfil base `07988d5`)
+- **Conversão Windows (FFmpeg 9.0.2, i7-7700HQ):** `2,92 s` (1ª tentativa, `8 fps / 320 px / q20 / c3`, `speed: 1,103×` → `9,9 s`, `#12C424`, tolerância `0.16`, suavidade `0.06`, despill verde, `Preservar`).
+- **Mídia gerada:** WebP transparente `437.978 B` (`438.218 B` com EXIF `0x5741` + `sound-sha256`, `79` quadros, `9,875 s`, `hasAlpha: true`, `ANMF frameHash` idêntico antes e depois do EXIF) + Opus mono 48 kHz `61.279 B` (`9,9065 s`, PTS `0`, gargalhada final preservada).
+- **Validação forense (`scripts/verify-alpha.py` + fundos claro/escuro):** `valid: true` nos 79 quadros (`minTransparentPixels: 211.288`, `minOpaquePixels: 40.097`, `greenResidualPixels: 0`, `framesTouchingEdges: 0`).
+- **Envio real individual (UTC `2026-11-29T15:33:18Z`):** conta secundária autorizada (redigida) → destinatário autorizado (redigido), `ID …6D654B`, `streamingSidecar: 10 B`.
+- **Retorno do operador:** *"Sim deu certinho"* (figurinha transparente com áudio funcionou no receptor), observando que o personagem ocupava pouco do quadrado por causa das margens do 16:9.
+
+### Rodada 2 — Otimização `chromaAutoCrop` multi-quadro e prévia sincronizada
+- Implementado `detectChromaCrop()` em `src/engine.mjs` (`fps=12`, `alphaextract`, `cropdetect=limit=8:round=2:reset=1` agregando `min/max` sobre todos os quadros + 2,5% de folga segura) e escada dedicada `6 fps / 320 px / q20 / c4` na 1ª tentativa.
+- **Resultado medido no `noelsticker.mp4`:** crop fixo `1680×1066` (de `1920×1080`), tempo total `4,24 s` (`cropMs: 1.169`, `visualMs: 1.462`, `audioMs: 291`, `previewMs: 1.413`, 1 tentativa), WebP **`390.150 B`** (`390.390 B` com EXIF), Opus **`61.279 B`**, `59` quadros (`9,832 s`).
+- **Ocupação e segurança de bordas:** união `491 × 319 px` (`95,9%` da largura útil, `minOpaquePixels` subiu de `40.097` para `52.632` = **+31% de área do personagem**), `framesTouchingLeftRightTop: 0/0/0` (nenhum dedo ou gesto cortado) e `scripts/verify-alpha.py` + `npm run inspect` aprovados.
+- **Interface:** adicionada alternância de fundo (`Quadriculado`, `WhatsApp Claro`, `WhatsApp Escuro`) e reprodução sincronizada do WebP transparente com `sound.ogg`.
+- **Pendências para fechamento 100% multiplataforma:** confirmação explícita no receptor de compatibilidade em **ambos Android e iPhone**, salvamento em **favoritos**, **encaminhamento preservando áudio e transparência**, e teste de envio opcional da versão otimizada (`Enquadrado`) já pronta na biblioteca.
