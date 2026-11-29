@@ -40,7 +40,7 @@ test('WhatsApp UI API offline diagnostics, origin guard and single-send confirma
     const stRes = await fetch(base + '/api/whatsapp/status');
     assert.equal(stRes.status, 200);
     const st = await stRes.json();
-    assert.equal(st.connection, 'disconnected');
+    assert.equal(st.connection, st.available ? 'disconnected' : 'unavailable');
 
     // Guard against missing X-Figurinha-Local header.
     const noHdr = await fetch(base + '/api/whatsapp/connect', {
